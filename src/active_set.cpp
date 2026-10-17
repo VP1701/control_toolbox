@@ -122,8 +122,8 @@ Status Active_Set::solve_kkt(const matrix& g, const matrix& A) {
     // next we build M = A * Q^-1 * A^T which is the schur complement of G
     // we use a temproray matrix F = Q^-1 * A^T to avoin calculating matrix inverse
     matrix A_T = A.T();
-    matrix F(A_T.rows,A_T.columns);
-    F = mops.backslash_chol(L_Q, A_T);
+    
+    matrix F = mops.backslash_chol(L_Q, A_T);
 
     // M = A * F
     // colesky rank 1 update makes this more efficient
@@ -143,8 +143,9 @@ Status Active_Set::solve_kkt(const matrix& g, const matrix& A) {
     lamda = mops.lin_solve_chol(L_M, mA_v);
 
     // solve p from Q * p = -(g + A^T * lamda)
-    matrix rhs_p = (g + A.T() * lamda) * (-1.0);
-    p = mops.lin_solve_chol(L_Q, rhs_p);
+    //matrix rhs_p = (g + A_T * lamda) * (-1.0);
+    p = (v + F * lamda) * (-1.0);
+    //p = mops.lin_solve_chol(L_Q, rhs_p);
 
     return Status::Ok;
 
@@ -159,11 +160,11 @@ bool has_nan(const matrix& A) {
 }
 
 Status Active_Set::solve() {
-    
+    Ax = A * x;
     for (int i = 0; i < max_iters; i++) {
         matrix A_W = get_active_rows(A, active_set);
 
-        bool is_nan = has_nan(A_W);
+        //bool is_nan = has_nan(A_W);
         // (is_nan) std::cout << "A_W has nan\n";
         matrix g = Q * x + c;
         if (active_set.empty()){
@@ -182,45 +183,29 @@ Status Active_Set::solve() {
             if (active_set.empty()) return Status::Ok;
             // all lamda must be non-negative
             bool not_optimal = false;
+            int index = -1;
             for (int k = 0; k < lamda.rows; k++) {
                 if (lamda.data[k] >= tol) {
-                    not_optimal = true;
-                }
+                    index = k;
+                    break;
+                }    
             }
-
-            if (not_optimal) {
-                // blands rule for active set. pick the lowest index -> never cycle
-                double largest = -1e100;
-                int index = -1;
-                for (int a = 0; a < lamda.rows * lamda.columns; a++) {
-                    double val = lamda.data[a];
-                    if (val > tol) {
-                        index = a;
-                        break;
-                    }
-                }
-
-                auto it = active_set.begin();
-                std::advance(it, index);
-                
-                active_set.erase(*it);
-                /*if (!active_set.empty()) {
-                    matrix A_W = get_active_rows(A, active_set);
-                    matrix F = mops.backslash_chol(L_Q, A_W.T());
-                    L_M = (A_W * F).chol();
+            if (index == -1) {
+                    return Status::Ok;
                 } else {
-                    L_M = matrix(0,0);
-                }*/
-                continue;
-            } else {
-                return Status::Ok;;
+                    auto it = active_set.begin();
+                    std::advance(it, index);
+                    
+                    active_set.erase(*it);
+                    continue;
+                
             }
         }
 
         // calculate step size alpha
-        double result = 1e9;
+        double result = 1.0;
         int index = -1;
-        matrix Ax = A * x;
+        
         matrix Ap = A * p;
         for (int j = 0; j < n_const; j++) {
             if (active_set.count(j) == 0) {
@@ -230,6 +215,7 @@ Status Active_Set::solve() {
                     double num = b(j, 0) - Ax(j, 0);
                 
                     double frac = num/den;
+                    frac = std::max(0.0, frac);
                     if (frac < result) {
                         result = frac;
                         index = j;
@@ -238,9 +224,10 @@ Status Active_Set::solve() {
             }
         }
 
-        double alpha = std::min(1.0, result);
+        double alpha = result;
 
-        if (alpha < 1.0 && index != -1) {
+        Ax = Ax + Ap * alpha;
+        if (index != -1) {
             /*
             // rank1 update to L_M when adding constraints
             matrix a_j = A.get_row(index).T();
@@ -266,8 +253,17 @@ Status Active_Set::reset(const matrix& b_new, const matrix& c_new) {
     this->b = b_new;
     this->c = c_new;
     active_set.clear();
+
+    /*Status feasible = is_feasible();
+
+    if (feasible != Status::Ok) {
+        active_set.clear();
+        initialize_QP();
+    }*/
+    
     return Status::Ok;
 }
+
 Status Active_Set::set_initial_guess(const matrix& x_init) {
 
     if (this->x.rows != x_init.rows || this->x.columns != x_init.columns) {
@@ -321,7 +317,6 @@ Status Active_Set::init() {
     }
     
     solver = nullptr;
-    Q_inv = mops.inverse(Q);
     L_Q = Q.chol();
 
     return Status::Ok;
