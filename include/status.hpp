@@ -15,7 +15,9 @@ enum class [[nodiscard]] Status {
     Infeasible,
     FileError,    
     ParseError,   
-    NotFound      
+    NotFound,
+    Fail,
+    OutOfBounds      
 };
 
 

@@ -26,7 +26,7 @@ SCENARIOS = {
 
 def plot_scenario(df, title):
     """Plot states, inputs, solve time and iterations of one scenario."""
-    fig, axes = plt.subplots(6, 1, figsize=(10, 14), sharex=True)
+    fig, axes = plt.subplots(3, 1, figsize=(10, 14), sharex=True)
     t = df['t']
 
     ax = axes[0]
@@ -52,7 +52,7 @@ def plot_scenario(df, title):
     ax.axhline(-TILT_MAX, color='red', linestyle=':')
     ax.set_ylabel('Attitude [rad]')
 
-    ax = axes[3]
+    """ax = axes[3]
     ax.step(t, df['T'], where='post', label='T')
     ax.axhline(G, color='gray', linestyle='--', label='hover')
     ax.axhline(T_MIN, color='red', linestyle=':', label='limit')
@@ -71,7 +71,7 @@ def plot_scenario(df, title):
                label=f"avg {df['iters'].mean():.1f}")
     ax.set_ylabel('Iterations')
     ax.set_xlabel('Time [s]')
-
+"""
     for ax in axes:
         ax.grid(True)
         ax.legend(loc='upper right', fontsize='small')

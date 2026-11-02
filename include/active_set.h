@@ -21,19 +21,21 @@ class Active_Set {
         matrix A;
         matrix c;
         matrix b;
+        matrix Ax;
+
 
         int n_const;
 
         // KKT
         matrix p; // search direction
-        matrix lamda; // lagrangian multipliers
+        matrix lambda; // lagrangian multipliers
 
         int n; // amount of variables
         matrix x;
         matrix L_Q;
         matrix L_M;
         matrix z;
-        int iters;
+        int iters = 0;
 
         // residual for checking if constraint belongs to active set
         double w_residual = 0.0;
@@ -42,10 +44,10 @@ class Active_Set {
 
         matrix get_active_rows(const matrix& A, const std::set<int>& ws);
 
-
+        Status init_status = Status::Fail;
         //helpers for simplex algorithm used inside
         std::vector<ConstraintType> constraint_types;
-        Simplex* solver;
+        Simplex* solver = nullptr;
 
         double tol = 1e-6;
         double convergence_tol = 1e-6;

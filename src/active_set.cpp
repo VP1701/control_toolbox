@@ -61,6 +61,7 @@ Status Active_Set::initialize_QP() {
 
     if (r.L1() > tol) {
         //std::cout << "No feasible starting point for the QP. Reformulate!" << "\n";
+        init_status = Status::Infeasible;
         return Status::Infeasible;
     } 
 
@@ -84,6 +85,7 @@ Status Active_Set::initialize_QP() {
         } else */
         if (w_residual < -tol) {
             //std::cout << "The problem is infeasible" << "\n";
+            init_status = Status::Infeasible;
             return Status::Infeasible;
         }
     }
@@ -96,7 +98,7 @@ Status Active_Set::initialize_QP() {
     } else {
         L_M = matrix(0, 0);
     }
-
+    init_status = Status::Ok;
     return Status::Ok;
     
 };
@@ -140,11 +142,11 @@ Status Active_Set::solve_kkt(const matrix& g, const matrix& A) {
     
 
     matrix mA_v = (A * v) * (-1.0); // -A * v
-    lamda = mops.lin_solve_chol(L_M, mA_v);
+    lambda = mops.lin_solve_chol(L_M, mA_v);
 
     // solve p from Q * p = -(g + A^T * lamda)
     //matrix rhs_p = (g + A_T * lamda) * (-1.0);
-    p = (v + F * lamda) * (-1.0);
+    p = (v + F * lambda) * (-1.0);
     //p = mops.lin_solve_chol(L_Q, rhs_p);
 
     return Status::Ok;
@@ -160,13 +162,19 @@ bool has_nan(const matrix& A) {
 }
 
 Status Active_Set::solve() {
+    if (init_status != Status::Ok) {
+        return Status::Infeasible;
+    }
+    iters = 0;
+    matrix g = Q * x + c;
     Ax = A * x;
     for (int i = 0; i < max_iters; i++) {
+        iters = i + 1;
         matrix A_W = get_active_rows(A, active_set);
 
         //bool is_nan = has_nan(A_W);
         // (is_nan) std::cout << "A_W has nan\n";
-        matrix g = Q * x + c;
+        
         if (active_set.empty()){
             p = mops.lin_solve_chol(L_Q, g*(-1.0));
         } else {
@@ -182,7 +190,6 @@ Status Active_Set::solve() {
         if (p.L2() < tol) {
             if (active_set.empty()) return Status::Ok;
             // all lamda must be non-negative
-            bool not_optimal = false;
             int index = -1;
             for (int k = 0; k < lamda.rows; k++) {
                 if (lamda.data[k] >= tol) {
@@ -238,30 +245,41 @@ Status Active_Set::solve() {
         }
 
         x = x + p * alpha;
-        iters = i;
+        
     }
     return Status::IterationCountReached;
     //std::cout << "Maximum number of iteraions reached. Solution not optimal!" << "\n";
 }
 
 Status Active_Set::reset(const matrix& b_new, const matrix& c_new) {
-    
-    if (this->b.rows != b_new.rows || this->c.rows != c_new.rows || this->b.columns != b_new.columns || this->c.columns != c_new.columns) {
-        return Status::DimensionMismatch;
+    if (init_status != Status::DimensionMismatch) {
+        if (this->b.rows != b_new.rows || this->c.rows != c_new.rows || this->b.columns != b_new.columns || this->c.columns != c_new.columns) {
+            return Status::DimensionMismatch;
+        }
+
+        this->b = b_new;
+        this->c = c_new;
+        Ax = A * x;
+        matrix res = Ax - b;
+        for (int i = 0; i < A.rows; i++) {
+            if (res(i,0) < -tol) {
+                return initialize_QP();
+            }
+        }
+        auto it = active_set.begin();
+        while (it != active_set.end()) {
+
+            if (res(*it,0) >= tol) {
+                it = active_set.erase(it);
+            } else {
+                ++it;
+            }
+        }
+
+        return Status::Ok;
+    } else {
+        return init_status;
     }
-        
-    this->b = b_new;
-    this->c = c_new;
-    active_set.clear();
-
-    /*Status feasible = is_feasible();
-
-    if (feasible != Status::Ok) {
-        active_set.clear();
-        initialize_QP();
-    }*/
-    
-    return Status::Ok;
 }
 
 Status Active_Set::set_initial_guess(const matrix& x_init) {
@@ -316,7 +334,6 @@ Status Active_Set::init() {
         return Status::DimensionMismatch;
     }
     
-    solver = nullptr;
     L_Q = Q.chol();
 
     return Status::Ok;
@@ -338,9 +355,9 @@ Active_Set::Active_Set(const matrix& Q, const matrix& c,
     this->c = c;
     L_Q = Q.chol();
     */
-    Status s = init();
-    if (s == Status::Ok)  {
-        s = initialize_QP();
+    init_status = init();
+    if (init_status == Status::Ok)  {
+        init_status = initialize_QP();
     }
 
 }

@@ -460,10 +460,11 @@ matrix MPC::solve(const matrix& measurement, const matrix& reference) {
     } else if (solver_type == QP) {
         matrix c = HWx * e;
         
-        Status reset_status = qp_solver->reset(b_qp, c);
-        status_check(reset_status);
         Status initial_guess_status = qp_solver->set_initial_guess(du_warm);
         status_check(initial_guess_status);
+        Status reset_status = qp_solver->reset(b_qp, c);
+        status_check(reset_status);
+        
         Status feasible = qp_solver->is_feasible();
         if (feasible != Status::Ok) {
             matrix du0 = mops.zeros(nu * h, 1);
@@ -551,7 +552,6 @@ MPC::MPC(const matrix& A, const matrix& B, const matrix& C,
     C_y = construct_constraint_C_y();
     //std::cout << "C_y: " << "\n";
     //mops.print(C_y);
-    
     
     A_constraint = construct_constraint_A(C_du, C_u, C_y);
     //std::cout << "A_constraint: " << "\n";
