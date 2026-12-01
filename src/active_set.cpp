@@ -180,7 +180,10 @@ Status Active_Set::solve() {
             // p = -Q^(-1)*g
             p = mops.lin_solve_chol(L_Q, g*(-1.0));
         } else {
-            solve_kkt(g, A_W);
+            Status s = solve_kkt(g, A_W);
+            if (s != Status::Ok) {
+                return s;
+            }
         }
         
         
@@ -190,7 +193,8 @@ Status Active_Set::solve() {
         // check if ||p|| = 0
 
         if (p.L2() < tol) {
-            if (active_set.empty()) return Status::Ok;
+            if (active_set.empty()) 
+                return Status::Ok;
             // all lamda must be non-negative
             int index = -1;
             for (int k = 0; k < lambda.rows; k++) {
