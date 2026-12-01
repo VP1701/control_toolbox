@@ -560,7 +560,7 @@ MPC::MPC(const matrix& A, const matrix& B, const matrix& C,
     b_du = construct_constraint_b_du(du_max, du_min);
     //std::cout << "b_du: " << "\n";
     //mops.print(b_du);
-    std::cout << "test" << "\n";
+    //std::cout << "test" << "\n";
     b_u = construct_constraint_b_u(u_max, u_min);
     //std::cout << "b_u: " << "\n";
     //mops.print(b_u);
@@ -593,7 +593,7 @@ MPC::MPC(const matrix& A, const matrix& B, const matrix& C,
         
 
         
-        std::cout << "Amount of A_simp rows: " << A_simp.rows << "\n";
+        //std::cout << "Amount of A_simp rows: " << A_simp.rows << "\n";
         u_past = matrix(h * nu, 1);
         
 
