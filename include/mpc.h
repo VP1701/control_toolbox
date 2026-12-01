@@ -71,6 +71,7 @@ class MPC {
         matrix H; // control
         matrix H_x; // control increment
         matrix HWx;
+        matrix TuWu;
         matrix c_T;
 
         matrix W_x; // cost for error/state deviation

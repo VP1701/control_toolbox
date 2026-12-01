@@ -458,7 +458,7 @@ matrix MPC::solve(const matrix& measurement, const matrix& reference) {
 
         du = du_pos - du_neg;
     } else if (solver_type == QP) {
-        matrix c = HWx * e;
+        matrix c = HWx * e + TuWu * prev_control;
         
         Status initial_guess_status = qp_solver->set_initial_guess(du_warm);
         status_check(initial_guess_status);
@@ -611,6 +611,12 @@ MPC::MPC(const matrix& A, const matrix& B, const matrix& C,
         matrix W_u_block = mops.create_block_diagonal(W_u, h);
         matrix Q = H.T() * W_x_block * H + T_u.T() * W_u_block * T_u + W_du_block;
         HWx = H.T() * (-1.0) * W_x_block;
+        matrix I_nu = mops.eye(nu);
+        matrix L(u_rows, nu);
+        for (int i = 0; i < h; ++i) {
+            L.set_block(i * nu, 0, I_nu);
+        }
+        TuWu = T_u.T() * W_u_block * L;
         A_qp = A_constraint * (-1.0);
         
         matrix dummy_g = mops.zeros(u_rows, 1);

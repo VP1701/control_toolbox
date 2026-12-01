@@ -166,9 +166,10 @@ Status Active_Set::solve() {
         return Status::Infeasible;
     }
     iters = 0;
-    matrix g = Q * x + c;
+    
     Ax = A * x;
     for (int i = 0; i < max_iters; i++) {
+        matrix g = Q * x + c;
         iters = i + 1;
         matrix A_W = get_active_rows(A, active_set);
 
@@ -176,6 +177,7 @@ Status Active_Set::solve() {
         // (is_nan) std::cout << "A_W has nan\n";
         
         if (active_set.empty()){
+            // p = -Q^(-1)*g
             p = mops.lin_solve_chol(L_Q, g*(-1.0));
         } else {
             solve_kkt(g, A_W);
@@ -191,8 +193,8 @@ Status Active_Set::solve() {
             if (active_set.empty()) return Status::Ok;
             // all lamda must be non-negative
             int index = -1;
-            for (int k = 0; k < lamda.rows; k++) {
-                if (lamda.data[k] >= tol) {
+            for (int k = 0; k < lambda.rows; k++) {
+                if (lambda.data[k] >= tol) {
                     index = k;
                     break;
                 }    

@@ -84,7 +84,7 @@ int main() {
 
         matrix W_x = mops.zeros(nx, nx);
         W_x(0,0) = 0.0;
-        W_x(1,1) = 100.0;
+        W_x(1,1) = 40.0;
 
         matrix W_x_LP = mops.zeros(nx, nx);
         W_x_LP(0,0) = 0.0;
