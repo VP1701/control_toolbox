@@ -35,7 +35,7 @@ Status Active_Set::initialize_QP() {
     matrix I = mops.eye(m);
     A_simp.set_block(0,0,A*(-1.0));
     A_simp.set_block(0,n,A);
-    A_simp.set_block(0,2*n,I);
+    A_simp.set_block(0,2*n,I*(-1.0));
 
     // fill in ones to the end
     for (int i = 2*n; i < 2*n + m; i++) {

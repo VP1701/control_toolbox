@@ -464,7 +464,7 @@ matrix MPC::solve(const matrix& measurement, const matrix& reference) {
         status_check(initial_guess_status);
         Status reset_status = qp_solver->reset(b_qp, c);
         status_check(reset_status);
-        
+        /*
         Status feasible = qp_solver->is_feasible();
         if (feasible != Status::Ok) {
             matrix du0 = mops.zeros(nu * h, 1);
@@ -485,8 +485,10 @@ matrix MPC::solve(const matrix& measurement, const matrix& reference) {
             Status solve_result = qp_solver->solve();
             iters = qp_solver->return_iters();
             status_check(solve_result);
-        }
-        
+        }*/
+        Status solve_result = qp_solver->solve();
+        iters = qp_solver->return_iters();
+        status_check(solve_result);
         
         matrix du_full = qp_solver->return_solution();
         du = matrix(nu, 1);
