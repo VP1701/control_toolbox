@@ -324,6 +324,7 @@ class Matrix {
         matrix chol_rank1_update(const matrix& L_M, const matrix& z, double beta);
         
         void print(const matrix& A);
+        matrix kronecker(const matrix& A, const matrix& B);
         matrix multiply(const matrix& A, const matrix& B);
         matrix addition(const matrix& A, const matrix& B);
         matrix subtraction(const matrix& A, const matrix& B);
@@ -331,6 +332,8 @@ class Matrix {
         
         matrix get_column(const matrix& A, int n);
         matrix get_row(const matrix& A, int n);
+
+        bool is_same(const matrix& A, const matrix& B);
 };
 
 inline matrix operator*(const matrix& A, const matrix& B) {

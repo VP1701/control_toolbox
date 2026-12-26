@@ -110,6 +110,46 @@ void Matrix::print(const matrix& A)  {
     }
 }
 
+matrix Matrix::kronecker(const matrix& A, const matrix& B) {
+    // Calculates the kronecker product A x B
+    const int ra = A.rows;
+    const int ca = A.columns;
+    const int rb = B.rows;
+    const int cb = B.columns;
+    const int rc = ra * rb;
+    const int cc = ca * cb;
+    matrix C(rc, cc);
+    for (int i = 0;i < ra; ++i) {
+        for (int j = 0;j < ca; ++j) {
+            const double a = A(i, j);
+            for (int k = 0;k < rb; ++k) {
+                for (int l = 0; l < cb; ++l) {
+                    C(i * rb + k, j * cb + l) = a * B(k, l);
+                    
+                }
+            }
+        }
+    }
+    return C;
+}
+
+bool Matrix::is_same(const matrix& A, const matrix& B) {
+    // Checks if the matrices a same based on some tolerance level. 
+    if (A.rows != B.rows || A.columns != B.columns) {
+        std::cout << "dimensions don't match! \n";
+        return false
+    }
+    const double tol = 1e-6;
+    matrix C(A.rows, A.columns);
+    C = A - B;
+    if (C.L1() < tol) {
+        std::cout << "A and B are the same! \n";
+        return true
+    } else {
+        std::cout << "A and B are not the same! \n";
+        return false
+    }
+}
 // TODO: update these to be cache friendly later. doesnt matter for small matrices
 matrix Matrix::multiply(const matrix& A, const matrix& B) {
     if (A.columns != B.rows) {
